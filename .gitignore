@@ -1,0 +1,27 @@
+# ── Janelle's repo — tracked by its own .git ──────────────────────────────────
+model_metamers_pytorch/
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+*.egg-info/
+
+# ── Large result artifacts (regenerable) ──────────────────────────────────────
+# Keep summary CSVs, JSON stats, and PNGs; exclude heavy wav/pt/spectrogram sets
+website/spectrograms/
+website/audio/
+results/layer_sweep/*/
+results/null_validation/
+results/cross_model_eval/cross_model_results.csv
+
+# ── External symlinks (cluster paths, not portable) ──────────────────────────
+results
+eval_subsets
+
+# ── Misc ──────────────────────────────────────────────────────────────────────
+.claude/
+out/
+*.DS_Store
+*.swp

@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deep AVSR Metamer Explorer</title>
+<style>
+/* ── Reset & base ─────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:          #f7f5f0;
+  --surface:     #ffffff;
+  --surface2:    #faf8f3;
+  --border:      #ded8cc;
+  --text:        #1f2328;
+  --text-muted:  #6f6a61;
+  --accent:      #2f5d8c;
+  --accent-soft: #e8f0f8;
+  --env:         #4caf50;
+  --music:       #ff9800;
+  --speech:      #2196f3;
+  --radius:      8px;
+  --transition:  0.18s ease;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ── Header ──────────────────────────────────────────────────────────────── */
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 22px 28px;
+}
+header h1 { font-size: 1.55rem; font-weight: 650; letter-spacing: -0.02em; }
+header p  { color: var(--text-muted); font-size: 0.92rem; margin-top: 6px; max-width: 760px; line-height: 1.45; }
+
+/* ── Main layout ─────────────────────────────────────────────────────────── */
+#app {
+  display: grid;
+  grid-template-columns: 250px minmax(520px, 1fr) 230px;
+  flex: 1;
+  overflow: hidden;
+  height: calc(100vh - 88px);
+}
+
+/* ── Sound list ──────────────────────────────────────────────────────────── */
+#sound-list-panel {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 10px 0;
+}
+.cat-section { }
+.cat-header {
+  padding: 14px 18px 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cat-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.sound-item {
+  padding: 8px 18px;
+  cursor: pointer;
+  font-size: 0.84rem;
+  border-left: 3px solid transparent;
+  transition: var(--transition);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sound-item:hover  { background: var(--surface2); color: var(--text); }
+.sound-item.active { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+.sound-item.active.environment-item { border-left-color: var(--env); }
+.sound-item.active.music-item       { border-left-color: var(--music); }
+.sound-item.active.speech-item      { border-left-color: var(--speech); }
+.sound-item.hidden { display: none; }
+
+/* ── Main comparison panel ───────────────────────────────────────────────── */
+#main-panel {
+  overflow-y: auto;
+  padding: 24px 28px;
+}
+#placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-muted);
+  gap: 10px;
+}
+#placeholder svg { opacity: 0.15; }
+
+/* Compact controls */
+#compact-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.mini-control {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+.mini-control select {
+  min-width: 150px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  outline: none;
+}
+.mini-control select:focus { border-color: var(--accent); }
+
+/* Sound title row */
+#sound-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+#sound-title { font-size: 1.3rem; font-weight: 700; }
+.cat-badge {
+  padding: 3px 9px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+.cat-badge.environment { border-color: var(--env);   color: #347a36; background: #edf7ed; }
+.cat-badge.music       { border-color: var(--music);  color: #9a5b00; background: #fff4df; }
+.cat-badge.speech      { border-color: var(--speech); color: #1769aa; background: #eaf4ff; }
+
+/* Clip tabs */
+#clip-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.clip-tab {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.clip-tab:hover   { border-color: var(--accent); color: var(--text); }
+.clip-tab.active  { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+
+/* Comparison grid */
+#comparison-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.audio-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.audio-card h3 {
+  font-size: 0.9rem;
+  margin-bottom: 10px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.audio-card h3 span.card-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.spectrogram-wrap {
+  width: 100%;
+  height: 150px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.spectrogram-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.spectrogram-wrap.missing { display: none; }
+.spectrogram-placeholder  { display: none; }
+audio {
+  width: 100%;
+  height: 34px;
+  outline: none;
+  margin-bottom: 8px;
+  accent-color: var(--accent);
+}
+
+.distance-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+.distance-label { color: var(--text-muted); }
+.distance-value { font-weight: 700; font-variant-numeric: tabular-nums; }
+.distance-bar-bg {
+  flex: 1;
+  height: 5px;
+  background: #e8e1d5;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.distance-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+
+/* Per-clip diagnostic */
+#clip-diagnostic-section { margin: 0 0 24px; }
+#clip-diagnostic-section h2 {
+  font-size: 1rem;
+  margin-bottom: 8px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.clip-diagnostic-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.clip-diagnostic-card img {
+  display: block;
+  width: 100%;
+  max-height: 480px;
+  object-fit: contain;
+  background: #fff;
+}
+.clip-diagnostic-caption {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--border);
+}
+
+/* Layer sweep section */
+#layer-section { margin-top: 4px; }
+#layer-section h2 {
+  font-size: 1rem;
+  margin-bottom: 14px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+#layer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+.layer-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.layer-card:hover    { border-color: var(--accent); }
+.layer-card.active   { border-color: var(--accent); background: var(--accent-soft); }
+.layer-card .lname   { font-size: 0.78rem; font-weight: 700; margin-bottom: 6px; }
+.layer-card .ldist   { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.layer-card .lbar-bg {
+  height: 4px;
+  background: #e8e1d5;
+  border-radius: 2px;
+  margin-top: 6px;
+  overflow: hidden;
+}
+.layer-card .lbar-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* Global analysis figures */
+#analysis-section {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+#analysis-section h2 {
+  font-size: 1rem;
+  margin-bottom: 6px;
+  color: var(--text);
+  font-weight: 650;
+}
+.analysis-note {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  margin-bottom: 14px;
+}
+.analysis-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+.analysis-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.analysis-card img {
+  display: block;
+  width: 100%;
+  height: 230px;
+  object-fit: contain;
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+}
+.analysis-caption { padding: 10px 12px 12px; }
+.analysis-caption strong { display: block; font-size: 0.86rem; margin-bottom: 4px; }
+.analysis-caption span   { display: block; color: var(--text-muted); font-size: 0.78rem; line-height: 1.4; }
+
+/* ── Stats panel ─────────────────────────────────────────────────────────── */
+#stats-panel {
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 16px;
+}
+#stats-panel h2 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+.stat-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.stat-block .sb-title {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  margin-bottom: 4px;
+  align-items: center;
+}
+.stat-row .sr-label { color: var(--text-muted); }
+.stat-row .sr-val   { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.cat-stat-row { margin-bottom: 8px; }
+.cat-stat-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  margin-bottom: 3px;
+}
+.cat-stat-label span:first-child { color: var(--text-muted); }
+.cat-bar-bg {
+  height: 6px;
+  background: #e8e1d5;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.cat-bar-fill { height: 100%; border-radius: 3px; }
+
+.null-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  margin-left: 4px;
+}
+.null-badge.sig    { background: #eef6ec; color: #3f7b3d; }
+.null-badge.nonsig { background: #f8eeee; color: #9a4c4c; }
+
+#no-data-msg {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  margin-top: 20px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Deep AVSR Metamer Explorer</h1>
+  <p>
+    Layer-by-layer metamer analysis with the
+    <strong>deep_avsr</strong> transformer backbone &mdash;
+    choose any sound, view cochleagram-style maps, and listen to original vs metamer audio.
+  </p>
+</header>
+
+<div id="app">
+
+  <!-- Sound list sidebar -->
+  <div id="sound-list-panel">
+    <div id="sound-list-env" class="cat-section">
+      <div class="cat-header">
+        <div class="cat-dot" style="background:var(--env)"></div>Environment
+      </div>
+    </div>
+    <div id="sound-list-music" class="cat-section">
+      <div class="cat-header">
+        <div class="cat-dot" style="background:var(--music)"></div>Music
+      </div>
+    </div>
+    <div id="sound-list-speech" class="cat-section">
+      <div class="cat-header">
+        <div class="cat-dot" style="background:var(--speech)"></div>Speech
+      </div>
+    </div>
+  </div>
+
+  <!-- Main comparison -->
+  <div id="main-panel">
+    <div id="placeholder">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+        <path d="M9 18V5l12-2v13"/>
+        <circle cx="6" cy="18" r="3"/>
+        <circle cx="18" cy="16" r="3"/>
+      </svg>
+      <p>Select a sound from the left to compare original &amp; metamer</p>
+    </div>
+    <div id="sound-view" style="display:none">
+      <div id="compact-controls">
+        <label class="mini-control">
+          Sound type
+          <select id="category-select">
+            <option value="all">All sounds</option>
+            <option value="environment">Environmental</option>
+            <option value="music">Music</option>
+            <option value="speech">Speech</option>
+          </select>
+        </label>
+        <label class="mini-control">
+          Layer
+          <select id="layer-select"></select>
+        </label>
+      </div>
+      <div id="sound-header">
+        <span id="sound-title"></span>
+        <span id="cat-badge" class="cat-badge"></span>
+      </div>
+      <div id="clip-tabs"></div>
+      <div id="comparison-grid">
+        <div class="audio-card" id="card-orig">
+          <h3>Original <span class="card-tag">reference</span></h3>
+          <div class="spectrogram-wrap" id="spec-orig-wrap">
+            <span class="spectrogram-placeholder">No cochleagram</span>
+          </div>
+          <audio id="audio-orig" controls></audio>
+        </div>
+        <div class="audio-card" id="card-met">
+          <h3>Metamer <span class="card-tag" id="layer-tag">audioEncoder</span></h3>
+          <div class="spectrogram-wrap" id="spec-met-wrap">
+            <span class="spectrogram-placeholder">No cochleagram</span>
+          </div>
+          <audio id="audio-met" controls></audio>
+          <div class="distance-row">
+            <span class="distance-label">Match distance:</span>
+            <span class="distance-value" id="dist-val">—</span>
+            <div class="distance-bar-bg">
+              <div class="distance-bar-fill" id="dist-bar" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="clip-diagnostic-section" style="display:none">
+        <h2>Selected clip diagnostic</h2>
+        <div class="clip-diagnostic-card">
+          <img id="clip-diagnostic-img" alt="Selected clip activation diagnostic">
+          <div class="clip-diagnostic-caption">
+            Original-vs-metamer activation scatter for the selected layer. Points close to the diagonal mean the model represents the metamer like the original.
+          </div>
+        </div>
+      </div>
+      <div id="layer-section" style="display:none">
+        <h2>Layer sweep — match distances</h2>
+        <div id="layer-grid"></div>
+      </div>
+      <div id="analysis-section">
+        <h2>Analysis figures</h2>
+        <p class="analysis-note">
+          Global diagnostics across the 42-sound set. These plots summarize the main
+          AVNet audioEncoder result: how match distance differs by sound type and how
+          originals/metamers move in model activation space.
+        </p>
+        <div class="analysis-grid">
+          <figure class="analysis-card">
+            <img src="figures/figure_2_distances.png" alt="Match distance by sound category">
+            <figcaption class="analysis-caption">
+              <strong>Match distance by category</strong>
+              <span>Environmental sounds match best; speech and music are harder at the AVNet audioEncoder target.</span>
+            </figcaption>
+          </figure>
+          <figure class="analysis-card">
+            <img src="figures/figure_3_norm_vs_distance.png" alt="Activation norm versus match distance">
+            <figcaption class="analysis-caption">
+              <strong>Distance vs. activation strength</strong>
+              <span>Checks whether easy or hard matches are explained by response magnitude alone.</span>
+            </figcaption>
+          </figure>
+          <figure class="analysis-card">
+            <img src="figures/figure_1_pca.png" alt="PCA of AVNet audioEncoder activations">
+            <figcaption class="analysis-caption">
+              <strong>PCA of activation space</strong>
+              <span>Originals and metamers are connected pairwise to show how synthesis moves clips in model space.</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats sidebar -->
+  <div id="stats-panel">
+    <h2>Statistics</h2>
+
+    <div class="stat-block">
+      <div class="sb-title">Category overview</div>
+      <div id="cat-overview"></div>
+    </div>
+
+    <div class="stat-block" id="null-block" style="display:none">
+      <div class="sb-title">
+        Null validation
+        <span class="null-badge" id="null-badge">—</span>
+      </div>
+      <div id="null-stats-rows"></div>
+      <div style="font-size:0.72rem; color:var(--text-muted); margin-top:6px; line-height:1.5;">
+        Within-pair vs cross-pair activation distance.<br>
+        Significant separation proves matching is meaningful.
+      </div>
+    </div>
+
+    <div class="stat-block" id="clip-stat-block" style="display:none">
+      <div class="sb-title">Selected clip</div>
+      <div id="clip-stats-rows"></div>
+    </div>
+
+    <div id="no-data-msg" style="display:none">
+      Run <code>generate_website_assets.py</code> to populate data.
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── State ────────────────────────────────────────────────────────────────────
+let DATA = null;
+let selectedSoundId  = null;
+let selectedClipIdx  = 0;
+let selectedLayer    = null;
+let categoryFilter   = "all";
+
+// ── Boot ─────────────────────────────────────────────────────────────────────
+async function boot() {
+  try {
+    const resp = await fetch("data.json");
+    if (!resp.ok) throw new Error(resp.statusText);
+    DATA = await resp.json();
+    init();
+  } catch (e) {
+    document.getElementById("no-data-msg").style.display = "block";
+    document.getElementById("placeholder").querySelector("p").textContent =
+      "Could not load data.json — run generate_website_assets.py first.";
+    console.error(e);
+  }
+}
+
+function init() {
+  buildLayerSelect();
+  buildSoundList();
+  buildCategoryOverview();
+  buildNullStats();
+  attachControls();
+  if (DATA.sounds.length > 0) selectSound(DATA.sounds[0].id);
+}
+
+// ── Layer select ─────────────────────────────────────────────────────────────
+function buildLayerSelect() {
+  const sel = document.getElementById("layer-select");
+  const layers = DATA.layers || ["audioEncoder"];
+  layers.forEach(l => {
+    const opt = document.createElement("option");
+    opt.value = l; opt.textContent = l;
+    sel.appendChild(opt);
+  });
+  selectedLayer = layers[0] || "audioEncoder";
+  sel.value = selectedLayer;
+  sel.addEventListener("change", e => {
+    selectedLayer = e.target.value;
+    refreshComparison();
+    refreshLayerGrid();
+    refreshClipStats();
+  });
+}
+
+// ── Sound list ────────────────────────────────────────────────────────────────
+function buildSoundList() {
+  const containers = {
+    environment: document.getElementById("sound-list-env"),
+    music:       document.getElementById("sound-list-music"),
+    speech:      document.getElementById("sound-list-speech"),
+  };
+  DATA.sounds.forEach(sound => {
+    const item = document.createElement("div");
+    item.className = `sound-item ${sound.category}-item`;
+    item.dataset.id  = sound.id;
+    item.dataset.cat = sound.category;
+    item.title = sound.name;
+    item.textContent = sound.name;
+    item.addEventListener("click", () => selectSound(sound.id));
+    containers[sound.category]?.appendChild(item);
+  });
+}
+
+function filterSoundList() {
+  document.querySelectorAll(".sound-item").forEach(el => {
+    const cat = el.dataset.cat;
+    el.classList.toggle("hidden", categoryFilter !== "all" && cat !== categoryFilter);
+  });
+  ["environment","music","speech"].forEach(cat => {
+    const sec = document.getElementById(`sound-list-${cat}`);
+    if (!sec) return;
+    const visible = sec.querySelectorAll(".sound-item:not(.hidden)").length > 0;
+    sec.style.display = (categoryFilter === "all" || categoryFilter === cat)
+      ? (visible ? "" : "none") : "none";
+  });
+  // If current sound is hidden by filter, jump to first visible
+  const current = DATA.sounds.find(s => s.id === selectedSoundId);
+  if (current && categoryFilter !== "all" && current.category !== categoryFilter) {
+    const firstMatch = DATA.sounds.find(s => s.category === categoryFilter);
+    if (firstMatch) selectSound(firstMatch.id);
+  }
+}
+
+// ── Select sound ──────────────────────────────────────────────────────────────
+function selectSound(soundId) {
+  selectedSoundId = soundId;
+  selectedClipIdx = 0;
+
+  document.querySelectorAll(".sound-item").forEach(el => {
+    el.classList.toggle("active", el.dataset.id === soundId);
+  });
+
+  const sound = DATA.sounds.find(s => s.id === soundId);
+  if (!sound) return;
+
+  document.getElementById("placeholder").style.display  = "none";
+  document.getElementById("sound-view").style.display   = "block";
+  document.getElementById("sound-title").textContent    = sound.name;
+
+  const badge = document.getElementById("cat-badge");
+  badge.textContent = sound.category === "environment" ? "environmental" : sound.category;
+  badge.className   = `cat-badge ${sound.category}`;
+
+  buildClipTabs(sound);
+  refreshComparison();
+  refreshLayerGrid();
+  refreshClipStats();
+}
+
+// ── Clip tabs ─────────────────────────────────────────────────────────────────
+function buildClipTabs(sound) {
+  const container = document.getElementById("clip-tabs");
+  container.innerHTML = "";
+  sound.clips.forEach((clip, i) => {
+    const btn = document.createElement("button");
+    btn.className = `clip-tab${i === 0 ? " active" : ""}`;
+    const parts = clip.id.split("_");
+    const timeParts = parts.slice(-2);
+    btn.textContent = timeParts.length === 2
+      ? `${timeParts[0]}s – ${timeParts[1]}s`
+      : clip.id;
+    btn.addEventListener("click", () => {
+      selectedClipIdx = i;
+      container.querySelectorAll(".clip-tab").forEach((b,j) =>
+        b.classList.toggle("active", j === i));
+      refreshComparison();
+      refreshClipStats();
+    });
+    container.appendChild(btn);
+  });
+}
+
+// ── Cochleagram helper ────────────────────────────────────────────────────────
+function setSpectrogram(wrapId, src) {
+  const wrap = document.getElementById(wrapId);
+  wrap.innerHTML = "";
+  wrap.classList.toggle("missing", !src);
+  if (!src) return;
+  const img = document.createElement("img");
+  img.alt = "cochleagram";
+  img.onload  = () => wrap.classList.remove("missing");
+  img.onerror = () => { wrap.innerHTML = ""; wrap.classList.add("missing"); };
+  img.src = src;
+  wrap.appendChild(img);
+}
+
+// ── Comparison view ───────────────────────────────────────────────────────────
+function refreshComparison() {
+  const sound = DATA.sounds.find(s => s.id === selectedSoundId);
+  if (!sound) return;
+  const clip  = sound.clips[selectedClipIdx] || sound.clips[0];
+  if (!clip)  return;
+
+  document.getElementById("audio-orig").src = clip.orig_audio || "";
+  setSpectrogram("spec-orig-wrap", clip.orig_spec);
+
+  const layerInfo = clip.layers?.[selectedLayer];
+  const metAudio  = document.getElementById("audio-met");
+  if (layerInfo) {
+    metAudio.src = layerInfo.audio || "";
+    setSpectrogram("spec-met-wrap", layerInfo.spectrogram);
+    const dist = layerInfo.distance;
+    document.getElementById("dist-val").textContent = dist != null ? dist.toFixed(4) : "—";
+    document.getElementById("dist-bar").style.width = Math.min(100, (dist || 0) * 100) + "%";
+  } else {
+    metAudio.src = "";
+    setSpectrogram("spec-met-wrap", null);
+    document.getElementById("dist-val").textContent = "—";
+    document.getElementById("dist-bar").style.width = "0%";
+  }
+  document.getElementById("layer-tag").textContent = selectedLayer;
+  refreshClipDiagnostic(sound, clip);
+}
+
+// ── Per-clip diagnostic ───────────────────────────────────────────────────────
+function refreshClipDiagnostic(sound, clip) {
+  const section = document.getElementById("clip-diagnostic-section");
+  const img     = document.getElementById("clip-diagnostic-img");
+  if (!section || !img || !sound || !clip || !selectedLayer) return;
+  const src = `diagnostics/${selectedLayer}/${sound.id}/${clip.id}.png`;
+  img.onload  = () => { section.style.display = "block"; };
+  img.onerror = () => { section.style.display = "none"; img.removeAttribute("src"); };
+  img.src = src;
+}
+
+// ── Layer grid ────────────────────────────────────────────────────────────────
+function refreshLayerGrid() {
+  const sound = DATA.sounds.find(s => s.id === selectedSoundId);
+  if (!sound) return;
+  const clip   = sound.clips[selectedClipIdx] || sound.clips[0];
+  if (!clip)   return;
+  const layers = DATA.layers || [];
+
+  const section = document.getElementById("layer-section");
+  if (layers.length <= 1) { section.style.display = "none"; return; }
+  section.style.display = "block";
+
+  const dists = layers.map(l => clip.layers?.[l]?.distance).filter(d => d != null);
+  const maxD  = dists.length ? Math.max(...dists) : 1;
+
+  const grid = document.getElementById("layer-grid");
+  grid.innerHTML = "";
+  layers.forEach(lname => {
+    const info = clip.layers?.[lname];
+    const card = document.createElement("div");
+    card.className = `layer-card${lname === selectedLayer ? " active" : ""}`;
+    card.addEventListener("click", () => {
+      selectedLayer = lname;
+      const sel = document.getElementById("layer-select");
+      if (sel) sel.value = lname;
+      refreshComparison();
+      refreshLayerGrid();
+      refreshClipStats();
+    });
+    const dist = info?.distance;
+    const pct  = dist != null ? (dist / maxD * 100).toFixed(1) : 0;
+    card.innerHTML = `
+      <div class="lname">${lname}</div>
+      <div class="ldist">${dist != null ? dist.toFixed(4) : "N/A"}</div>
+      <div class="lbar-bg"><div class="lbar-fill" style="width:${pct}%"></div></div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ── Stats panel ───────────────────────────────────────────────────────────────
+function buildCategoryOverview() {
+  const container = document.getElementById("cat-overview");
+  const cs = DATA.cat_summary || {};
+  const maxMean = Math.max(...["environment","music","speech"].map(c => cs[c]?.mean_dist || 0)) || 1;
+
+  ["environment","music","speech"].forEach(cat => {
+    const info  = cs[cat];
+    if (!info)  return;
+    const pct   = ((info.mean_dist || 0) / maxMean * 100).toFixed(1);
+    const color = { environment: "var(--env)", music: "var(--music)", speech: "var(--speech)" }[cat];
+    const row   = document.createElement("div");
+    row.className = "cat-stat-row";
+    row.innerHTML = `
+      <div class="cat-stat-label">
+        <span>${cat[0].toUpperCase()+cat.slice(1)} (${info.n_clips} clips)</span>
+        <span>${(info.mean_dist||0).toFixed(4)}</span>
+      </div>
+      <div class="cat-bar-bg">
+        <div class="cat-bar-fill" style="width:${pct}%;background:${color}"></div>
+      </div>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function buildNullStats() {
+  const ns = DATA.null_validation;
+  if (!ns) return;
+  document.getElementById("null-block").style.display = "block";
+  const badge = document.getElementById("null-badge");
+  badge.textContent = ns.significant ? "p < 0.05" : "n.s.";
+  badge.className   = "null-badge " + (ns.significant ? "sig" : "nonsig");
+  const rows = document.getElementById("null-stats-rows");
+  [
+    ["Within mean",  ns.within_mean?.toFixed(4)],
+    ["Cross mean",   ns.cross_mean?.toFixed(4)],
+    ["Cohen's d",    ns.cohens_d?.toFixed(3)],
+    ["p-value",      ns.p_value != null ? ns.p_value.toExponential(2) : "—"],
+  ].forEach(([label, val]) => {
+    const r = document.createElement("div");
+    r.className = "stat-row";
+    r.innerHTML = `<span class="sr-label">${label}</span><span class="sr-val">${val ?? "—"}</span>`;
+    rows.appendChild(r);
+  });
+}
+
+function refreshClipStats() {
+  const sound = DATA.sounds.find(s => s.id === selectedSoundId);
+  if (!sound) return;
+  const clip  = sound.clips[selectedClipIdx] || sound.clips[0];
+  if (!clip)  return;
+  document.getElementById("clip-stat-block").style.display = "block";
+  const rows = document.getElementById("clip-stats-rows");
+  rows.innerHTML = "";
+  (DATA.layers || []).forEach(lname => {
+    const d = clip.layers?.[lname]?.distance;
+    if (d == null) return;
+    const r = document.createElement("div");
+    r.className = "stat-row";
+    r.innerHTML = `
+      <span class="sr-label" style="${lname===selectedLayer?"color:var(--accent)":""}">${lname}</span>
+      <span class="sr-val">${d.toFixed(4)}</span>
+    `;
+    rows.appendChild(r);
+  });
+}
+
+// ── Controls ──────────────────────────────────────────────────────────────────
+function attachControls() {
+  const catSelect = document.getElementById("category-select");
+  if (catSelect) {
+    catSelect.value = categoryFilter;
+    catSelect.addEventListener("change", () => {
+      categoryFilter = catSelect.value;
+      filterSoundList();
+    });
+  }
+}
+
+// ── Start ─────────────────────────────────────────────────────────────────────
+boot();
+</script>
+</body>
+</html>
