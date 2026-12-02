@@ -342,9 +342,11 @@ def main():
         }
 
     # ── Write data.json ───────────────────────────────────────────────────────
+    import time as _time
     data = {
         "title":        "Deep AVSR Metamer Explorer",
         "subtitle":     "Interactive sound/layer browser with cochleagram-style maps and audio playback",
+        "version":      _time.strftime("%Y%m%d-%H%M%S"),
         "layers":       list(layer_entries.keys()),
         "categories":   ["environment", "music", "speech"],
         "cat_summary":  cat_summary,

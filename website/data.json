@@ -1,6 +1,7 @@
 {
   "title": "Deep AVSR Metamer Explorer",
   "subtitle": "Interactive sound/layer browser with cochleagram-style maps and audio playback",
+  "version": "20260628-143049",
   "layers": [
     "audioEncoder",
     "audioConv_out",

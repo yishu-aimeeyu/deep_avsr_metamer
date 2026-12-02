@@ -8,10 +8,11 @@ __pycache__/
 .venv/
 *.egg-info/
 
-# ── Large result artifacts (regenerable) ──────────────────────────────────────
-# Keep summary CSVs, JSON stats, and PNGs; exclude heavy wav/pt/spectrogram sets
+# ── Large website artifacts (regenerable via generate_website_assets.py) ──────
 website/spectrograms/
 website/audio/
+website/diagnostics/
+website/figures/
 results/layer_sweep/*/
 results/null_validation/
 results/cross_model_eval/cross_model_results.csv

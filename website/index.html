@@ -541,21 +541,21 @@ audio {
         </p>
         <div class="analysis-grid">
           <figure class="analysis-card">
-            <img src="figures/figure_2_distances.png" alt="Match distance by sound category">
+            <img class="analysis-fig" data-src="figures/figure_2_distances.png" alt="Match distance by sound category">
             <figcaption class="analysis-caption">
               <strong>Match distance by category</strong>
               <span>Environmental sounds match best; speech and music are harder at the AVNet audioEncoder target.</span>
             </figcaption>
           </figure>
           <figure class="analysis-card">
-            <img src="figures/figure_3_norm_vs_distance.png" alt="Activation norm versus match distance">
+            <img class="analysis-fig" data-src="figures/figure_3_norm_vs_distance.png" alt="Activation norm versus match distance">
             <figcaption class="analysis-caption">
               <strong>Distance vs. activation strength</strong>
               <span>Checks whether easy or hard matches are explained by response magnitude alone.</span>
             </figcaption>
           </figure>
           <figure class="analysis-card">
-            <img src="figures/figure_1_pca.png" alt="PCA of AVNet audioEncoder activations">
+            <img class="analysis-fig" data-src="figures/figure_1_pca.png" alt="PCA of AVNet audioEncoder activations">
             <figcaption class="analysis-caption">
               <strong>PCA of activation space</strong>
               <span>Originals and metamers are connected pairwise to show how synthesis moves clips in model space.</span>
@@ -627,8 +627,17 @@ function init() {
   buildSoundList();
   buildCategoryOverview();
   buildNullStats();
+  loadAnalysisFigures();
   attachControls();
   if (DATA.sounds.length > 0) selectSound(DATA.sounds[0].id);
+}
+
+// Load the static analysis figures with cache-busting so regenerated PNGs show.
+function loadAnalysisFigures() {
+  document.querySelectorAll("img.analysis-fig").forEach(img => {
+    const src = img.getAttribute("data-src");
+    if (src) img.src = bust(src);
+  });
 }
 
 // ── Layer select ─────────────────────────────────────────────────────────────
@@ -739,6 +748,15 @@ function buildClipTabs(sound) {
 }
 
 // ── Cochleagram helper ────────────────────────────────────────────────────────
+// Append an asset-version query string so browsers don't serve stale cached
+// images after assets are regenerated. Version comes from data.json.
+function bust(src) {
+  if (!src) return src;
+  const v = (DATA && DATA.version) ? DATA.version : "";
+  if (!v) return src;
+  return src + (src.includes("?") ? "&" : "?") + "v=" + encodeURIComponent(v);
+}
+
 function setSpectrogram(wrapId, src) {
   const wrap = document.getElementById(wrapId);
   wrap.innerHTML = "";
@@ -748,7 +766,7 @@ function setSpectrogram(wrapId, src) {
   img.alt = "cochleagram";
   img.onload  = () => wrap.classList.remove("missing");
   img.onerror = () => { wrap.innerHTML = ""; wrap.classList.add("missing"); };
-  img.src = src;
+  img.src = bust(src);
   wrap.appendChild(img);
 }
 
@@ -788,7 +806,7 @@ function refreshClipDiagnostic(sound, clip) {
   const src = `diagnostics/${selectedLayer}/${sound.id}/${clip.id}.png`;
   img.onload  = () => { section.style.display = "block"; };
   img.onerror = () => { section.style.display = "none"; img.removeAttribute("src"); };
-  img.src = src;
+  img.src = bust(src);
 }
 
 // ── Layer grid ────────────────────────────────────────────────────────────────
